@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Until you choose a configuration mode, OneConfig mode applies when OneConfig is installed, and custom mode otherwise, so your existing settings keep applying without OneConfig.
 - The configuration screen shows two settings per row under section headers, with each feature's numbers and options under its name. Outside custom mode, the settings are greyed out and show the values that apply.
 - The multiplayer mode button is labeled Multiplayer Mode instead of Mode, and the warning that servers may kick or ban you moved from a line on the screen into its tooltip.
+- New mod icon: an elytra shaped like the vanilla item, with the hair clip of urntt's other mods.
 
 ## [1.2.0+26.3] - 2026-10-03
 
