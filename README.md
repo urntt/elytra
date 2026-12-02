@@ -4,7 +4,7 @@ A client-side Fabric mod for Minecraft: Java Edition that gives you more control
 
 ## Multiplayer warning
 
-**This mod is disabled in multiplayer by default. To use it on a server, change the multiplayer mode on its configuration screen.**
+**This mod is disabled in multiplayer by default.** In custom mode, it stays off on every server until you allow servers with the multiplayer mode on its configuration screen. In OneConfig mode, the main switch is off until you turn it on in OneConfig, and then the features you turned on apply on every server you join.
 
 This mod changes player movement. Servers check how players move: the `player_movement_check` and `elytra_movement_check` game rules control vanilla's checks, and many servers also run anti-cheat plugins. Using this mod on a server can get your movement set back, get you kicked, or get you banned, and it may break the server's rules. **The mod does not try to get around any anti-cheat or movement check.** Check each server's rules before you enable it there, and use it in multiplayer at your own risk.
 
@@ -21,6 +21,8 @@ Some features are worth knowing about in particular:
 3. Put the jar into your `.minecraft/mods` folder.
 
 [Mod Menu](https://modrinth.com/mod/modmenu) is optional. When installed, it opens the mod's configuration screen from its mod list.
+
+[OneConfig](https://modrinth.com/mod/oneconfig) is optional. When installed, it can manage the mod's settings; see [Configuration modes](#configuration-modes).
 
 ## Features
 
@@ -48,7 +50,7 @@ All features are off by default.
 
 ### Main switch
 
-The main switch, named **elytra** on the configuration screen, decides whether the features you turned on are active. Turning it off pauses all of them without changing which ones are turned on. Like [nojumpdelay](https://github.com/urntt/nojumpdelay)'s single switch, it has a default for singleplayer worlds and one for servers, and it can return to the default whenever you join a world or the first time after restarting the game. It is on by default, so turning a feature on is enough to use it.
+The main switch, named **elytra** on the configuration screen, decides whether the features you turned on are active. Turning it off pauses all of them without changing which ones are turned on. In custom mode, like [nojumpdelay](https://github.com/urntt/nojumpdelay)'s single switch, it has a default for singleplayer worlds and one for servers, and it can return to the default whenever you join a world or the first time after restarting the game. It is on by default in custom mode, so turning a feature on is enough to use it. In OneConfig mode it is the toggle on the mod's OneConfig card, which is off by default.
 
 ### How the features work with the server
 
@@ -67,19 +69,29 @@ The mod adds these key bindings in **Options → Controls → Key Binds**, all u
 - **Toggle &lt;feature&gt;** for each feature turns it on or off and shows the new state on the action bar. If the main switch is off, the message says so.
 - On a server that the multiplayer settings rule out, all toggle keys only show that the mod is disabled there.
 - **Elytra Boost**, **Instant Stop**, and **Swap Elytra and Chestplate** perform those actions while their features are on.
-- **Open elytra Settings** opens the configuration screen. With Mod Menu installed, you can also open it from the mod list.
+- **Open elytra Settings** opens the configuration screen. With Mod Menu installed, you can also open it from the mod list, and with OneConfig installed, from the **Original menu** link on the mod's OneConfig page.
+
+The toggle keys change the settings of the current configuration mode: the mod's own settings in custom mode, and OneConfig's in OneConfig mode. In disabled mode they and the action keys change nothing and only show that elytra is disabled in its settings.
+
+### Configuration modes
+
+The first button on the configuration screen chooses where the settings come from:
+
+| Mode | Meaning |
+| --- | --- |
+| Disabled | Every feature is off, whatever the settings say. |
+| Custom | The settings on the mod's own configuration screen apply. |
+| OneConfig | The settings in OneConfig apply: the toggle on the mod's card, which is off by default, is the main switch, and the features, their numbers, and the Chest Swap options have the same defaults as in custom mode. Turning a feature on there turns off the features it contradicts, as everywhere else. OneConfig has no defaults, reset rules, or multiplayer settings: once you turn the main switch on there, the features you turned on apply in singleplayer and on every server you join. To use different settings on some servers, use OneConfig profiles. The mod's own screen then shows the values OneConfig applies without letting you change them, and its **Open in OneConfig** button opens the mod's OneConfig page. This mode is only offered when OneConfig is installed. |
+
+Until you choose a mode, OneConfig mode applies when OneConfig is installed, and custom mode otherwise. Settings saved by earlier versions are kept and apply in custom mode. Your choice is saved, and if you choose OneConfig mode and later remove OneConfig, the custom settings apply until you install it again or choose another mode.
 
 ### Settings
 
-All settings are saved to `config/elytra.json` as soon as you change them. Speeds are in blocks per tick; the game runs 20 ticks per second.
+The mod's own settings are saved to `config/elytra.json` as soon as you change them. In OneConfig mode, OneConfig saves its settings itself. On the mod's screen, the settings can only be changed in custom mode; in the other modes they show the values that apply. Speeds are in blocks per tick; the game runs 20 ticks per second.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| elytra | On | The main switch, the same one the Toggle elytra key switches. |
-| Singleplayer Default | On | The state a reset restores to the main switch in singleplayer worlds, including worlds you open to LAN. |
-| Server Default | On | The state a reset restores to the main switch on servers that the multiplayer mode allows. |
-| Reset on World Exit | Off | Every world starts with the main switch in its default state instead of keeping the last state. |
-| Reset on Game Exit | Off | After restarting the game, the first world where the mod is allowed starts with the main switch in its default state. |
+| elytra | On (custom), Off (OneConfig) | The main switch, the same one the Toggle elytra key switches. |
 | Each feature | Off | Whether the feature is turned on, the same setting its toggle key switches. |
 | Fully Controlled Flying: Horizontal Speed | 1.00 | Speed while a movement key is held. |
 | Fully Controlled Flying: Vertical Speed | 0.50 | Speed while jump or sneak is held. |
@@ -93,8 +105,14 @@ All settings are saved to `config/elytra.json` as soon as you change them. Speed
 | Elytra Replace: Min Durability | 1 | Swap when the worn elytra has this much durability left or less. |
 | Chest Swap: Swap on Jump | On | Put on an elytra when you try to glide without one. |
 | Chest Swap: Swap Back | On | Put the chestplate back on when a glide that Chest Swap started ends. |
-| Multiplayer mode | Disabled | **Disabled**: never active on servers. **Whitelist**: active only on servers in the server list. **Blacklist**: active on all servers except those in the server list. |
+| Singleplayer Default | On | The state a reset restores to the main switch in singleplayer worlds, including worlds you open to LAN. |
+| Server Default | On | The state a reset restores to the main switch on servers that the multiplayer mode allows. |
+| Reset on World Exit | Off | Every world starts with the main switch in its default state instead of keeping the last state. |
+| Reset on Game Exit | Off | After restarting the game, the first world where the mod is allowed starts with the main switch in its default state. |
+| Multiplayer Mode | Disabled | **Disabled**: never active on servers. **Whitelist**: active only on servers in the server list. **Blacklist**: active on all servers except those in the server list. |
 | Server List | Empty | The addresses the whitelist and blacklist modes use. |
+
+The last six settings, from Singleplayer Default to Server List, only exist in custom mode.
 
 The multiplayer mode is a hard limit: on a server it rules out, every feature stays off, whatever the main switch and the feature's own setting say. Joining another player's LAN world or a Realm counts as multiplayer.
 
@@ -112,7 +130,7 @@ Build the mod:
 
 The jar is written to `build/libs/`.
 
-Run the client game tests, which start Minecraft and measure every feature against vanilla in singleplayer worlds and on a local dedicated server, also over a connection with simulated latency, along with the key bindings, the main switch and its reset rules, the multiplayer modes, and the saved configuration:
+Run the client game tests, which start Minecraft and measure every feature against vanilla in singleplayer worlds and on a local dedicated server, also over a connection with simulated latency, along with the key bindings, the main switch and its reset rules, the configuration modes and settings screens, the multiplayer modes, and the saved configuration:
 
 ```bash
 ./gradlew runClientGameTest
@@ -122,6 +140,12 @@ The game tests need a display. On a headless Linux machine, run them under Xvfb.
 
 ```bash
 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest
+```
+
+Run them again with OneConfig and its dependencies (Fabric Language Kotlin and PolyCompose) loaded in the development client, which also checks OneConfig mode. Their Modrinth version ids are set next to `oneconfig_version` in `gradle.properties`:
+
+```bash
+xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest -PoneConfigRuntime=true
 ```
 
 Screenshots taken by the tests are saved to `build/run/clientGameTest/screenshots/`.

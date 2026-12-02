@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import com.urntt.elytra.ElytraClient;
 import com.urntt.elytra.Feature;
+import com.urntt.elytra.compat.OneConfigBridge;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,14 +14,16 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.fabricmc.loader.api.FabricLoader;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The mod's settings, persisted as JSON. Every change is written to disk immediately.
+ * The mod's own settings and the configuration mode, persisted as JSON. Every change is written to disk immediately.
  */
-public final class ElytraConfig {
+public final class ElytraConfig implements EditableSettings {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ElytraClient.MOD_ID);
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	/** Feature ids that were renamed, mapped to their current ids, so saved states carry over. */
@@ -75,68 +78,75 @@ public final class ElytraConfig {
 	}
 
 	/**
-	 * The main switch, as toggled by its key binding: whether the features turned on are active now. The multiplayer
-	 * rules still decide whether the mod may act in the current scene.
+	 * The mode the player chose, which may name OneConfig even while OneConfig is not installed, or {@code null} until
+	 * the player chooses one.
 	 */
+	public @Nullable ConfigMode storedMode() {
+		return this.settings.mode;
+	}
+
+	/**
+	 * The mode that applies. Until the player chooses one, OneConfig manages the mod while it is available. OneConfig
+	 * mode falls back to the custom settings while OneConfig is not available.
+	 */
+	public ConfigMode effectiveMode() {
+		boolean oneConfig = OneConfigBridge.isAvailable();
+		ConfigMode mode = this.settings.mode;
+		if (mode == null) {
+			return oneConfig ? ConfigMode.ONECONFIG : ConfigMode.CUSTOM;
+		}
+		return mode == ConfigMode.ONECONFIG && !oneConfig ? ConfigMode.CUSTOM : mode;
+	}
+
+	public void setMode(final ConfigMode mode) {
+		this.settings.mode = mode;
+		this.save();
+	}
+
+	/** The settings that apply in the {@linkplain #effectiveMode() effective mode}. */
+	public ElytraSettings effective() {
+		return switch (this.effectiveMode()) {
+			case DISABLED -> ElytraValues.DISABLED;
+			case CUSTOM -> this;
+			case ONECONFIG -> OneConfigBridge.settings().orElse(this);
+		};
+	}
+
+	/**
+	 * The settings the toggle key bindings and the reset rules change in the effective mode: none in disabled mode,
+	 * OneConfig's in OneConfig mode, and the mod's own otherwise.
+	 */
+	public Optional<EditableSettings> editable() {
+		return switch (this.effectiveMode()) {
+			case DISABLED -> Optional.empty();
+			case CUSTOM -> Optional.of(this);
+			case ONECONFIG -> Optional.of(OneConfigBridge.settings().orElse(this));
+		};
+	}
+
+	@Override
 	public boolean isEnabled() {
 		return this.settings.enabled;
 	}
 
+	@Override
 	public void setEnabled(final boolean enabled) {
 		this.settings.enabled = enabled;
 		this.save();
 	}
 
-	/** The state of the main switch a reset restores in singleplayer worlds. */
-	public boolean singleplayerDefault() {
-		return this.settings.singleplayerDefault;
-	}
-
-	public void setSingleplayerDefault(final boolean singleplayerDefault) {
-		this.settings.singleplayerDefault = singleplayerDefault;
-		this.save();
-	}
-
-	/** The state of the main switch a reset restores on multiplayer servers that the multiplayer mode allows. */
-	public boolean multiplayerDefault() {
-		return this.settings.multiplayerDefault;
-	}
-
-	public void setMultiplayerDefault(final boolean multiplayerDefault) {
-		this.settings.multiplayerDefault = multiplayerDefault;
-		this.save();
-	}
-
-	/** Whether every world starts with the main switch in its default state. */
-	public boolean resetOnWorldExit() {
-		return this.settings.resetOnWorldExit;
-	}
-
-	public void setResetOnWorldExit(final boolean resetOnWorldExit) {
-		this.settings.resetOnWorldExit = resetOnWorldExit;
-		this.save();
-	}
-
-	/** Whether the first world after starting the game starts with the main switch in its default state. */
-	public boolean resetOnGameExit() {
-		return this.settings.resetOnGameExit;
-	}
-
-	public void setResetOnGameExit(final boolean resetOnGameExit) {
-		this.settings.resetOnGameExit = resetOnGameExit;
-		this.save();
-	}
-
-	/** Whether the player turned {@code feature} on. The main switch and the multiplayer rules decide whether it acts. */
+	@Override
 	public boolean isEnabled(final Feature feature) {
 		return this.settings.features.get(feature.id());
 	}
 
+	@Override
 	public void setEnabled(final Feature feature, final boolean enabled) {
 		this.settings.features.put(feature.id(), enabled);
 		this.save();
 	}
 
+	@Override
 	public double get(final Tuning tuning) {
 		return this.settings.tuning.get(tuning.id());
 	}
@@ -146,7 +156,7 @@ public final class ElytraConfig {
 		this.save();
 	}
 
-	/** Whether Chest Swap equips an elytra from the inventory when the player tries to glide without one. */
+	@Override
 	public boolean chestSwapOnJump() {
 		return this.settings.chestSwapOnJump;
 	}
@@ -156,13 +166,40 @@ public final class ElytraConfig {
 		this.save();
 	}
 
-	/** Whether Chest Swap puts the chestplate back on after a glide it started ends. */
+	@Override
 	public boolean chestSwapBack() {
 		return this.settings.chestSwapBack;
 	}
 
 	public void setChestSwapBack(final boolean chestSwapBack) {
 		this.settings.chestSwapBack = chestSwapBack;
+		this.save();
+	}
+
+	@Override
+	public SceneRules sceneRules() {
+		Settings s = this.settings;
+		return new SceneRules(s.singleplayerDefault, s.multiplayerDefault, s.resetOnWorldExit, s.resetOnGameExit,
+				s.multiplayerMode, s.servers);
+	}
+
+	public void setSingleplayerDefault(final boolean singleplayerDefault) {
+		this.settings.singleplayerDefault = singleplayerDefault;
+		this.save();
+	}
+
+	public void setMultiplayerDefault(final boolean multiplayerDefault) {
+		this.settings.multiplayerDefault = multiplayerDefault;
+		this.save();
+	}
+
+	public void setResetOnWorldExit(final boolean resetOnWorldExit) {
+		this.settings.resetOnWorldExit = resetOnWorldExit;
+		this.save();
+	}
+
+	public void setResetOnGameExit(final boolean resetOnGameExit) {
+		this.settings.resetOnGameExit = resetOnGameExit;
 		this.save();
 	}
 
@@ -196,25 +233,28 @@ public final class ElytraConfig {
 	}
 
 	/**
-	 * The serialized form. Features are off by default, numeric settings default to {@link Tuning#defaultValue()},
-	 * and the other defaults are the field initializers. Defaults also apply to keys missing from the file.
+	 * The serialized form. Field initializers are the defaults, which also apply to keys missing from the file; features
+	 * and numeric settings get theirs from {@link #normalize()}.
 	 */
 	private static final class Settings {
-		private boolean enabled = true;
-		private boolean singleplayerDefault = true;
-		private boolean multiplayerDefault = true;
-		private boolean resetOnWorldExit = false;
-		private boolean resetOnGameExit = false;
+		/** The mode the player chose, or {@code null} until then; Gson leaves it out of the file while it is. */
+		private @Nullable ConfigMode mode;
+		private boolean enabled = ElytraValues.DEFAULTS.isEnabled();
+		private boolean singleplayerDefault = SceneRules.DEFAULTS.singleplayerDefault();
+		private boolean multiplayerDefault = SceneRules.DEFAULTS.multiplayerDefault();
+		private boolean resetOnWorldExit = SceneRules.DEFAULTS.resetOnWorldExit();
+		private boolean resetOnGameExit = SceneRules.DEFAULTS.resetOnGameExit();
 		private Map<String, Boolean> features = new LinkedHashMap<>();
 		private Map<String, Double> tuning = new LinkedHashMap<>();
-		private boolean chestSwapOnJump = true;
-		private boolean chestSwapBack = true;
-		private MultiplayerMode multiplayerMode = MultiplayerMode.DISABLED;
-		private List<String> servers = new ArrayList<>();
+		private boolean chestSwapOnJump = ElytraValues.DEFAULTS.chestSwapOnJump();
+		private boolean chestSwapBack = ElytraValues.DEFAULTS.chestSwapBack();
+		private MultiplayerMode multiplayerMode = SceneRules.DEFAULTS.multiplayerMode();
+		private List<String> servers = new ArrayList<>(SceneRules.DEFAULTS.servers());
 
 		/**
 		 * Fills in missing values, carries over renamed features, drops unknown keys, keeps only the first of several
 		 * contradicting features turned on, rounds numbers to the values the settings accept, and tidies the server list.
+		 * An unknown or missing configuration mode stays {@code null}, which counts as no choice.
 		 */
 		private void normalize() {
 			Map<String, Boolean> saved = new LinkedHashMap<>();
@@ -229,21 +269,22 @@ public final class ElytraConfig {
 			Map<String, Boolean> features = new LinkedHashMap<>();
 			for (Feature feature : Feature.values()) {
 				Boolean enabled = saved.get(feature.id());
+				boolean on = enabled != null ? enabled : ElytraValues.DEFAULTS.isEnabled(feature);
 				boolean contradicted = Arrays.stream(Feature.values())
 						.anyMatch(other -> other.conflictsWith(feature) && Boolean.TRUE.equals(features.get(other.id())));
-				features.put(feature.id(), Boolean.TRUE.equals(enabled) && !contradicted);
+				features.put(feature.id(), on && !contradicted);
 			}
 			this.features = features;
 
 			Map<String, Double> tuning = new LinkedHashMap<>();
 			for (Tuning setting : Tuning.values()) {
 				Double value = this.tuning != null ? this.tuning.get(setting.id()) : null;
-				tuning.put(setting.id(), value != null ? setting.normalize(value) : setting.defaultValue());
+				tuning.put(setting.id(), value != null ? setting.normalize(value) : ElytraValues.DEFAULTS.get(setting));
 			}
 			this.tuning = tuning;
 
 			if (this.multiplayerMode == null) {
-				this.multiplayerMode = MultiplayerMode.DISABLED;
+				this.multiplayerMode = SceneRules.DEFAULTS.multiplayerMode();
 			}
 			List<String> entries = new ArrayList<>();
 			if (this.servers != null) {

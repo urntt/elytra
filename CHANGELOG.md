@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A configuration mode, the first button on the configuration screen: **Disabled** turns every feature off and makes the keys do nothing, **Custom** uses the mod's own settings, and **OneConfig** uses the settings in OneConfig.
+- Optional [OneConfig](https://modrinth.com/mod/oneconfig) support. OneConfig manages the main switch, the toggle on the mod's card, which is off by default, the features, their numbers, and the Chest Swap options. It has no defaults, reset rules, or multiplayer settings: once its main switch is on, the features you turned on apply in singleplayer and on every server. OneConfig profiles can hold different settings for different servers. The mod's own screen links to the OneConfig page, and OneConfig's **Original menu** opens the mod's screen.
+
+### Changed
+
+- Until you choose a configuration mode, OneConfig mode applies when OneConfig is installed, and custom mode otherwise, so your existing settings keep applying without OneConfig.
+- The configuration screen shows two settings per row under section headers, with each feature's numbers and options under its name. Outside custom mode, the settings are greyed out and show the values that apply.
+- The multiplayer mode button is labeled Multiplayer Mode instead of Mode, and the warning that servers may kick or ban you moved from a line on the screen into its tooltip.
+
 ## [1.2.0+26.3] - 2026-10-03
 
 ### Added

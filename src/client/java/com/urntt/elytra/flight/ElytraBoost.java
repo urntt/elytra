@@ -1,6 +1,6 @@
 package com.urntt.elytra.flight;
 
-import com.urntt.elytra.config.ElytraConfig;
+import com.urntt.elytra.FeatureController;
 import com.urntt.elytra.config.Tuning;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -25,11 +25,11 @@ public final class ElytraBoost {
 	/** Client-side rockets get negative ids, which the server never assigns, so they cannot replace server entities. */
 	private static int nextRocketId = -1_000_000;
 
-	private final ElytraConfig config;
+	private final FeatureController features;
 	private final List<Rocket> rockets = new ArrayList<>();
 
-	public ElytraBoost(final ElytraConfig config) {
-		this.config = config;
+	public ElytraBoost(final FeatureController features) {
+		this.features = features;
 	}
 
 	/**
@@ -47,7 +47,7 @@ public final class ElytraBoost {
 		rocket.setSilent(true);
 		level.playLocalSound(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.AMBIENT, 3.0F, 1.0F);
 		level.addEntity(rocket);
-		this.rockets.add(new Rocket(rocket, (int) this.config.get(Tuning.ELYTRA_BOOST_DURATION)));
+		this.rockets.add(new Rocket(rocket, (int) this.features.settings().get(Tuning.ELYTRA_BOOST_DURATION)));
 		return true;
 	}
 

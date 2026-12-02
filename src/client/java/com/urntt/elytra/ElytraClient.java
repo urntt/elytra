@@ -3,6 +3,7 @@ package com.urntt.elytra;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.urntt.elytra.config.ElytraConfig;
 import com.urntt.elytra.config.ElytraConfigScreen;
+import com.urntt.elytra.config.SettingKeys;
 import com.urntt.elytra.flight.CrashGuard;
 import com.urntt.elytra.flight.ElytraBoost;
 import com.urntt.elytra.flight.FlightControl;
@@ -30,11 +31,11 @@ public final class ElytraClient implements ClientModInitializer {
 	public static final String SWAP_KEY_NAME = "key.elytra.swap_chest";
 	public static final String OPEN_SETTINGS_KEY_NAME = "key.elytra.open_settings";
 
-	/** Translation key of the main switch's name, shared by the toggle message and the configuration screen. */
-	public static final String MAIN_SWITCH_NAME_KEY = "options.elytra.enabled";
-	public static final Component MAIN_SWITCH_NAME = Component.translatable(MAIN_SWITCH_NAME_KEY);
+	public static final Component MAIN_SWITCH_NAME = Component.translatable(SettingKeys.ENABLED);
 	/** Action bar message shown when a key is pressed on a server the multiplayer rules rule out. */
 	public static final Component BLOCKED_MESSAGE = Component.translatable("message.elytra.blocked");
+	/** Action bar message shown when a key is pressed while disabled mode is selected. */
+	public static final Component UNAVAILABLE_MESSAGE = Component.translatable("message.elytra.unavailable");
 	/** Action bar message shown when an action key is pressed while the main switch is off. */
 	public static final Component MAIN_SWITCH_OFF_MESSAGE = Component.translatable("message.elytra.main_switch_off");
 
@@ -49,12 +50,12 @@ public final class ElytraClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		config = ElytraConfig.load(ElytraConfig.defaultPath());
-		features = new FeatureController(config);
-		equipment = new ElytraEquipment(features, config);
+		features = new FeatureController(config::effective, config::editable);
+		equipment = new ElytraEquipment(features);
 		glide = new GlideController(features, equipment);
-		flight = new FlightControl(features, config);
+		flight = new FlightControl(features);
 		crashGuard = new CrashGuard(features);
-		boost = new ElytraBoost(config);
+		boost = new ElytraBoost(features);
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "general"));
 		KeyMapping toggleKey = register(TOGGLE_KEY_NAME, category);
@@ -104,7 +105,7 @@ public final class ElytraClient implements ClientModInitializer {
 				}
 			}
 			while (openSettingsKey.consumeClick()) {
-				client.gui.setScreen(new ElytraConfigScreen(client.gui.screen()));
+				ElytraConfigScreen.open(client);
 			}
 
 			if (running) {
@@ -164,12 +165,13 @@ public final class ElytraClient implements ClientModInitializer {
 			case ENABLED -> CommonComponents.optionStatus(name, true);
 			case DISABLED -> CommonComponents.optionStatus(name, false);
 			case BLOCKED -> BLOCKED_MESSAGE;
+			case UNAVAILABLE -> UNAVAILABLE_MESSAGE;
 		};
 		if (!result.turnedOff().isEmpty()) {
 			Component turnedOff = ComponentUtils.formatList(result.turnedOff(), Feature::displayName);
 			message = Component.translatable("message.elytra.turned_off", message, turnedOff);
 		}
-		if (feature && result.outcome() == FeatureController.Outcome.ENABLED && !config.isEnabled()) {
+		if (feature && result.outcome() == FeatureController.Outcome.ENABLED && !features.settings().isEnabled()) {
 			message = Component.translatable("message.elytra.waiting_for_main_switch", message);
 		}
 		client.player.sendOverlayMessage(message);
@@ -186,9 +188,11 @@ public final class ElytraClient implements ClientModInitializer {
 			return true;
 		}
 		Component reason;
-		if (!features.isAllowed()) {
+		if (!features.isAvailable()) {
+			reason = UNAVAILABLE_MESSAGE;
+		} else if (!features.isAllowed()) {
 			reason = BLOCKED_MESSAGE;
-		} else if (!config.isEnabled()) {
+		} else if (!features.settings().isEnabled()) {
 			reason = MAIN_SWITCH_OFF_MESSAGE;
 		} else {
 			reason = Component.translatable("message.elytra.feature_off", feature.displayName());

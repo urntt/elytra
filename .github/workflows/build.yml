@@ -43,3 +43,13 @@ jobs:
         with:
           name: Client game test screenshots
           path: build/run/clientGameTest/screenshots/
+      # The same tests with the optional OneConfig installed, which offers the OneConfig mode.
+      - name: run client game tests with OneConfig
+        if: always()
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest -PoneConfigRuntime=true
+      - name: capture client game test screenshots with OneConfig
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Client game test screenshots with OneConfig
+          path: build/run/clientGameTest/screenshots/

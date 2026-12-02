@@ -3,6 +3,7 @@ package com.urntt.elytra.gametest;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.urntt.elytra.ElytraClient;
 import com.urntt.elytra.Feature;
+import com.urntt.elytra.config.ConfigMode;
 import com.urntt.elytra.config.ElytraConfig;
 import com.urntt.elytra.config.MultiplayerMode;
 import com.urntt.elytra.config.Tuning;
@@ -33,12 +34,13 @@ final class GameTestSupport {
 	}
 
 	/**
-	 * Turns the main switch and exactly the given features on, and restores every other setting to its default, so
-	 * each check starts from a known configuration.
+	 * Selects custom mode, turns the main switch and exactly the given features on, and restores every other custom
+	 * setting to its default, so each check starts from a known configuration whether or not OneConfig is installed.
 	 */
 	static void onlyEnable(final ClientGameTestContext context, final Feature... enabled) {
 		Set<Feature> features = Set.of(enabled);
 		configure(context, config -> {
+			config.setMode(ConfigMode.CUSTOM);
 			config.setEnabled(true);
 			config.setSingleplayerDefault(true);
 			config.setMultiplayerDefault(true);

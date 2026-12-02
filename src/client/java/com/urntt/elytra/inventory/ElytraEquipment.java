@@ -2,7 +2,6 @@ package com.urntt.elytra.inventory;
 
 import com.urntt.elytra.Feature;
 import com.urntt.elytra.FeatureController;
-import com.urntt.elytra.config.ElytraConfig;
 import com.urntt.elytra.config.Tuning;
 import java.util.Comparator;
 import java.util.OptionalInt;
@@ -55,7 +54,6 @@ public final class ElytraEquipment {
 	}
 
 	private final FeatureController features;
-	private final ElytraConfig config;
 	private @Nullable LocalPlayer player;
 	/** Whether Chest Swap put on an elytra for the current glide and should take it off when the glide ends. */
 	private boolean swappedForGlide;
@@ -63,9 +61,8 @@ public final class ElytraEquipment {
 	private int chestplateSlot = -1;
 	private int replaceCooldown;
 
-	public ElytraEquipment(final FeatureController features, final ElytraConfig config) {
+	public ElytraEquipment(final FeatureController features) {
 		this.features = features;
-		this.config = config;
 	}
 
 	/**
@@ -86,8 +83,8 @@ public final class ElytraEquipment {
 	 */
 	public void equipElytraForGlide(final LocalPlayer player) {
 		this.bind(player);
-		if (!this.features.isActive(Feature.CHEST_SWAP) || !this.config.chestSwapOnJump() || hasUsableGlider(player)
-				|| !canMoveItems(player)) {
+		if (!this.features.isActive(Feature.CHEST_SWAP) || !this.features.settings().chestSwapOnJump()
+				|| hasUsableGlider(player) || !canMoveItems(player)) {
 			return;
 		}
 		OptionalInt elytra = bestElytra(player, 1);
@@ -137,15 +134,15 @@ public final class ElytraEquipment {
 
 		if (this.swappedForGlide && !player.isFallFlying()) {
 			this.swappedForGlide = false;
-			if (this.features.isActive(Feature.CHEST_SWAP) && this.config.chestSwapBack() && canMoveItems(player)
-					&& player.getItemBySlot(EquipmentSlot.CHEST).has(DataComponents.GLIDER)) {
+			if (this.features.isActive(Feature.CHEST_SWAP) && this.features.settings().chestSwapBack()
+					&& canMoveItems(player) && player.getItemBySlot(EquipmentSlot.CHEST).has(DataComponents.GLIDER)) {
 				this.chestplate(player).ifPresent(slot -> swapWithChest(player, slot));
 			}
 		}
 
 		if (this.replaceCooldown == 0 && this.features.isActive(Feature.ELYTRA_REPLACE) && canMoveItems(player)) {
 			ItemStack worn = player.getItemBySlot(EquipmentSlot.CHEST);
-			int minDurability = (int) this.config.get(Tuning.ELYTRA_REPLACE_MIN_DURABILITY);
+			int minDurability = (int) this.features.settings().get(Tuning.ELYTRA_REPLACE_MIN_DURABILITY);
 			if (worn.has(DataComponents.GLIDER) && remainingDurability(worn) <= minDurability) {
 				OptionalInt spare = bestElytra(player, minDurability + 1);
 				if (spare.isPresent()) {

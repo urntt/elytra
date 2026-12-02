@@ -1,28 +1,29 @@
 package com.urntt.elytra;
 
+import com.urntt.elytra.config.SettingKeys;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 
 /**
  * The features the player can turn on and off individually, each with its own toggle key. All features are off by
- * default, and the mod's main switch ({@code ElytraConfig.isEnabled()}) gates all of them at once.
+ * default, and the mod's main switch ({@code ElytraSettings.isEnabled()}) gates all of them at once.
  */
 public enum Feature {
-	FAKE_ELYTRA("fake_elytra", Group.GLIDE_PERMISSION),
-	NO_GLIDING("no_gliding", Group.GLIDE_PERMISSION),
-	GROUND_GLIDE("ground_glide", Group.LANDING),
-	INSTANT_LANDING("instant_landing", Group.LANDING),
-	INSTANT_FLY("instant_fly", null),
-	STOP_IN_WATER("stop_in_water", null),
-	KEEP_POSE("keep_pose", null),
-	FULLY_CONTROLLED("fully_controlled", Group.FLIGHT_CONTROL),
-	PARTIALLY_CONTROLLED("partially_controlled", Group.FLIGHT_CONTROL),
-	NO_CRASH("no_crash", null),
-	AUTOPILOT("autopilot", Group.FLIGHT_CONTROL),
-	ELYTRA_REPLACE("elytra_replace", null),
-	CHEST_SWAP("chest_swap", null),
-	ELYTRA_BOOST("elytra_boost", null),
-	INSTANT_STOP("instant_stop", null);
+	FAKE_ELYTRA(SettingKeys.FAKE_ELYTRA, Group.GLIDE_PERMISSION),
+	NO_GLIDING(SettingKeys.NO_GLIDING, Group.GLIDE_PERMISSION),
+	GROUND_GLIDE(SettingKeys.GROUND_GLIDE, Group.LANDING),
+	INSTANT_LANDING(SettingKeys.INSTANT_LANDING, Group.LANDING),
+	INSTANT_FLY(SettingKeys.INSTANT_FLY, null),
+	STOP_IN_WATER(SettingKeys.STOP_IN_WATER, null),
+	KEEP_POSE(SettingKeys.KEEP_POSE, null),
+	FULLY_CONTROLLED(SettingKeys.FULLY_CONTROLLED, Group.FLIGHT_CONTROL),
+	PARTIALLY_CONTROLLED(SettingKeys.PARTIALLY_CONTROLLED, Group.FLIGHT_CONTROL),
+	NO_CRASH(SettingKeys.NO_CRASH, null),
+	AUTOPILOT(SettingKeys.AUTOPILOT, Group.FLIGHT_CONTROL),
+	ELYTRA_REPLACE(SettingKeys.ELYTRA_REPLACE, null),
+	CHEST_SWAP(SettingKeys.CHEST_SWAP, null),
+	ELYTRA_BOOST(SettingKeys.ELYTRA_BOOST, null),
+	INSTANT_STOP(SettingKeys.INSTANT_STOP, null);
 
 	/**
 	 * Features that contradict each other. Turning one on turns the others in its group off.
@@ -36,15 +37,17 @@ public enum Feature {
 		FLIGHT_CONTROL
 	}
 
+	private final String nameKey;
 	private final String id;
 	private final Optional<Group> group;
 
-	Feature(final String id, final Group group) {
-		this.id = id;
+	Feature(final String nameKey, final Group group) {
+		this.nameKey = nameKey;
+		this.id = nameKey.substring(SettingKeys.FEATURE_PREFIX.length());
 		this.group = Optional.ofNullable(group);
 	}
 
-	/** The name used in the configuration file and in translation keys. */
+	/** The name used in the configuration file and in the toggle key's name: the last part of the name key. */
 	public String id() {
 		return this.id;
 	}
@@ -58,9 +61,12 @@ public enum Feature {
 		return other != this && this.group.isPresent() && this.group.equals(other.group);
 	}
 
-	/** Translation key of the feature's name, used on the configuration screen and in action bar messages. */
+	/**
+	 * Translation key of the feature's name, used on the configuration screen, in action bar messages, and in OneConfig.
+	 * Adding {@link SettingKeys#DESCRIPTION} gives its description.
+	 */
 	public String nameKey() {
-		return "options.elytra.feature." + this.id;
+		return this.nameKey;
 	}
 
 	public Component displayName() {

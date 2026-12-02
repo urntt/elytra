@@ -9,27 +9,45 @@ import net.minecraft.util.Mth;
  * per tick, accelerations in blocks per tick added each tick, as the game itself measures them.
  */
 public enum Tuning {
-	FULLY_CONTROLLED_HORIZONTAL_SPEED("fully_controlled.horizontal_speed", Feature.FULLY_CONTROLLED, Unit.BLOCKS_PER_TICK,
-			1.0, 0.05, 5.0, 0.05),
-	FULLY_CONTROLLED_VERTICAL_SPEED("fully_controlled.vertical_speed", Feature.FULLY_CONTROLLED, Unit.BLOCKS_PER_TICK,
-			0.5, 0.05, 3.0, 0.05),
-	PARTIALLY_CONTROLLED_HORIZONTAL_ACCELERATION("partially_controlled.horizontal_acceleration",
-			Feature.PARTIALLY_CONTROLLED, Unit.BLOCKS_PER_TICK_PER_TICK, 0.05, 0.0, 0.5, 0.01),
-	PARTIALLY_CONTROLLED_ASCEND_ACCELERATION("partially_controlled.ascend_acceleration", Feature.PARTIALLY_CONTROLLED,
-			Unit.BLOCKS_PER_TICK_PER_TICK, 0.08, 0.0, 0.5, 0.01),
-	PARTIALLY_CONTROLLED_DESCEND_ACCELERATION("partially_controlled.descend_acceleration", Feature.PARTIALLY_CONTROLLED,
-			Unit.BLOCKS_PER_TICK_PER_TICK, 0.04, 0.0, 0.5, 0.01),
+	FULLY_CONTROLLED_HORIZONTAL_SPEED(SettingKeys.FULLY_CONTROLLED_HORIZONTAL_SPEED, Feature.FULLY_CONTROLLED,
+			Unit.BLOCKS_PER_TICK, 1.0, TuningRanges.FULLY_CONTROLLED_HORIZONTAL_SPEED_MIN,
+			TuningRanges.FULLY_CONTROLLED_HORIZONTAL_SPEED_MAX, TuningRanges.FULLY_CONTROLLED_HORIZONTAL_SPEED_STEP),
+	FULLY_CONTROLLED_VERTICAL_SPEED(SettingKeys.FULLY_CONTROLLED_VERTICAL_SPEED, Feature.FULLY_CONTROLLED,
+			Unit.BLOCKS_PER_TICK, 0.5, TuningRanges.FULLY_CONTROLLED_VERTICAL_SPEED_MIN,
+			TuningRanges.FULLY_CONTROLLED_VERTICAL_SPEED_MAX, TuningRanges.FULLY_CONTROLLED_VERTICAL_SPEED_STEP),
+	PARTIALLY_CONTROLLED_HORIZONTAL_ACCELERATION(SettingKeys.PARTIALLY_CONTROLLED_HORIZONTAL_ACCELERATION,
+			Feature.PARTIALLY_CONTROLLED, Unit.BLOCKS_PER_TICK_PER_TICK, 0.05,
+			TuningRanges.PARTIALLY_CONTROLLED_HORIZONTAL_ACCELERATION_MIN,
+			TuningRanges.PARTIALLY_CONTROLLED_HORIZONTAL_ACCELERATION_MAX,
+			TuningRanges.PARTIALLY_CONTROLLED_HORIZONTAL_ACCELERATION_STEP),
+	PARTIALLY_CONTROLLED_ASCEND_ACCELERATION(SettingKeys.PARTIALLY_CONTROLLED_ASCEND_ACCELERATION,
+			Feature.PARTIALLY_CONTROLLED, Unit.BLOCKS_PER_TICK_PER_TICK, 0.08,
+			TuningRanges.PARTIALLY_CONTROLLED_ASCEND_ACCELERATION_MIN,
+			TuningRanges.PARTIALLY_CONTROLLED_ASCEND_ACCELERATION_MAX,
+			TuningRanges.PARTIALLY_CONTROLLED_ASCEND_ACCELERATION_STEP),
+	PARTIALLY_CONTROLLED_DESCEND_ACCELERATION(SettingKeys.PARTIALLY_CONTROLLED_DESCEND_ACCELERATION,
+			Feature.PARTIALLY_CONTROLLED, Unit.BLOCKS_PER_TICK_PER_TICK, 0.04,
+			TuningRanges.PARTIALLY_CONTROLLED_DESCEND_ACCELERATION_MIN,
+			TuningRanges.PARTIALLY_CONTROLLED_DESCEND_ACCELERATION_MAX,
+			TuningRanges.PARTIALLY_CONTROLLED_DESCEND_ACCELERATION_STEP),
 	/** Multiplier of the gravity that pulls a glide down. */
-	PARTIALLY_CONTROLLED_DESCENT_SCALE("partially_controlled.descent_scale", Feature.PARTIALLY_CONTROLLED, Unit.PERCENT,
-			1.0, 0.0, 2.0, 0.05),
+	PARTIALLY_CONTROLLED_DESCENT_SCALE(SettingKeys.PARTIALLY_CONTROLLED_DESCENT_SCALE, Feature.PARTIALLY_CONTROLLED,
+			Unit.PERCENT, 1.0, TuningRanges.PARTIALLY_CONTROLLED_DESCENT_SCALE_MIN,
+			TuningRanges.PARTIALLY_CONTROLLED_DESCENT_SCALE_MAX, TuningRanges.PARTIALLY_CONTROLLED_DESCENT_SCALE_STEP),
 	/** Multiplier of the speed a glide gains by turning height into forward speed. */
-	PARTIALLY_CONTROLLED_ACCELERATION_SCALE("partially_controlled.acceleration_scale", Feature.PARTIALLY_CONTROLLED,
-			Unit.PERCENT, 1.0, 0.0, 3.0, 0.05),
-	PARTIALLY_CONTROLLED_MAX_SPEED("partially_controlled.max_speed", Feature.PARTIALLY_CONTROLLED, Unit.BLOCKS_PER_TICK,
-			3.0, 0.5, 10.0, 0.1),
-	ELYTRA_REPLACE_MIN_DURABILITY("elytra_replace.min_durability", Feature.ELYTRA_REPLACE, Unit.DURABILITY,
-			1, 1, 100, 1),
-	ELYTRA_BOOST_DURATION("elytra_boost.duration", Feature.ELYTRA_BOOST, Unit.TICKS, 20, 1, 200, 1);
+	PARTIALLY_CONTROLLED_ACCELERATION_SCALE(SettingKeys.PARTIALLY_CONTROLLED_ACCELERATION_SCALE,
+			Feature.PARTIALLY_CONTROLLED, Unit.PERCENT, 1.0, TuningRanges.PARTIALLY_CONTROLLED_ACCELERATION_SCALE_MIN,
+			TuningRanges.PARTIALLY_CONTROLLED_ACCELERATION_SCALE_MAX,
+			TuningRanges.PARTIALLY_CONTROLLED_ACCELERATION_SCALE_STEP),
+	PARTIALLY_CONTROLLED_MAX_SPEED(SettingKeys.PARTIALLY_CONTROLLED_MAX_SPEED, Feature.PARTIALLY_CONTROLLED,
+			Unit.BLOCKS_PER_TICK, 3.0, TuningRanges.PARTIALLY_CONTROLLED_MAX_SPEED_MIN,
+			TuningRanges.PARTIALLY_CONTROLLED_MAX_SPEED_MAX, TuningRanges.PARTIALLY_CONTROLLED_MAX_SPEED_STEP),
+	ELYTRA_REPLACE_MIN_DURABILITY(SettingKeys.ELYTRA_REPLACE_MIN_DURABILITY, Feature.ELYTRA_REPLACE, Unit.DURABILITY, 1,
+			TuningRanges.ELYTRA_REPLACE_MIN_DURABILITY_MIN, TuningRanges.ELYTRA_REPLACE_MIN_DURABILITY_MAX,
+			TuningRanges.ELYTRA_REPLACE_MIN_DURABILITY_STEP),
+	ELYTRA_BOOST_DURATION(SettingKeys.ELYTRA_BOOST_DURATION, Feature.ELYTRA_BOOST, Unit.TICKS, 20,
+			TuningRanges.ELYTRA_BOOST_DURATION_MIN, TuningRanges.ELYTRA_BOOST_DURATION_MAX,
+			TuningRanges.ELYTRA_BOOST_DURATION_STEP);
 
 	public enum Unit {
 		BLOCKS_PER_TICK,
@@ -39,7 +57,7 @@ public enum Tuning {
 		TICKS;
 
 		/** Formats a value for a slider label. Tooltips explain the units that the label leaves out to stay short. */
-		Component format(final double value) {
+		public Component format(final double value) {
 			return switch (this) {
 				case BLOCKS_PER_TICK, BLOCKS_PER_TICK_PER_TICK -> Component.literal("%.2f".formatted(value));
 				case PERCENT -> Component.translatable("options.elytra.unit.percent", Math.round(value * 100.0));
@@ -53,6 +71,7 @@ public enum Tuning {
 	private static final double VALUE_PRECISION = 1.0E6;
 
 	private final String id;
+	private final String captionKey;
 	private final Feature feature;
 	private final Unit unit;
 	private final double defaultValue;
@@ -60,9 +79,10 @@ public enum Tuning {
 	private final double max;
 	private final double step;
 
-	Tuning(final String id, final Feature feature, final Unit unit, final double defaultValue, final double min,
+	Tuning(final String captionKey, final Feature feature, final Unit unit, final double defaultValue, final double min,
 			final double max, final double step) {
-		this.id = id;
+		this.id = captionKey.substring(SettingKeys.TUNING_PREFIX.length());
+		this.captionKey = captionKey;
 		this.feature = feature;
 		this.unit = unit;
 		this.defaultValue = defaultValue;
@@ -71,7 +91,7 @@ public enum Tuning {
 		this.step = step;
 	}
 
-	/** The name used in the configuration file and in translation keys. */
+	/** The name used in the configuration file: the last part of the caption key. */
 	public String id() {
 		return this.id;
 	}
@@ -105,8 +125,13 @@ public enum Tuning {
 		return Double.isFinite(value) ? this.valueAt(this.stepOf(value)) : this.defaultValue;
 	}
 
+	/** Translation key of the setting's caption; adding {@link SettingKeys#DESCRIPTION} gives its description. */
 	public String captionKey() {
-		return "options.elytra.tuning." + this.id;
+		return this.captionKey;
+	}
+
+	public Unit unit() {
+		return this.unit;
 	}
 
 	public Component formatValue(final double value) {

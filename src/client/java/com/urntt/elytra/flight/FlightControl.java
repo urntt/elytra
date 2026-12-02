@@ -2,7 +2,7 @@ package com.urntt.elytra.flight;
 
 import com.urntt.elytra.Feature;
 import com.urntt.elytra.FeatureController;
-import com.urntt.elytra.config.ElytraConfig;
+import com.urntt.elytra.config.ElytraSettings;
 import com.urntt.elytra.config.Tuning;
 import java.util.function.Supplier;
 import net.minecraft.client.player.LocalPlayer;
@@ -30,13 +30,11 @@ public final class FlightControl {
 	static final float AUTOPILOT_MAX_PITCH_CHANGE = 10.0F;
 
 	private final FeatureController features;
-	private final ElytraConfig config;
 	private @Nullable LocalPlayer autopilotPlayer;
 	private boolean autopilotDiving = true;
 
-	public FlightControl(final FeatureController features, final ElytraConfig config) {
+	public FlightControl(final FeatureController features) {
 		this.features = features;
-		this.config = config;
 	}
 
 	/**
@@ -60,7 +58,7 @@ public final class FlightControl {
 	 */
 	public double gravityScale() {
 		return this.features.isActive(Feature.PARTIALLY_CONTROLLED)
-				? this.config.get(Tuning.PARTIALLY_CONTROLLED_DESCENT_SCALE)
+				? this.features.settings().get(Tuning.PARTIALLY_CONTROLLED_DESCENT_SCALE)
 				: 1.0;
 	}
 
@@ -70,7 +68,7 @@ public final class FlightControl {
 	 */
 	public double accelerationScale() {
 		return this.features.isActive(Feature.PARTIALLY_CONTROLLED)
-				? this.config.get(Tuning.PARTIALLY_CONTROLLED_ACCELERATION_SCALE)
+				? this.features.settings().get(Tuning.PARTIALLY_CONTROLLED_ACCELERATION_SCALE)
 				: 1.0;
 	}
 
@@ -107,7 +105,8 @@ public final class FlightControl {
 		Input input = player.input.keyPresses;
 		double forward = axis(input.forward(), input.backward());
 		double strafe = axis(input.left(), input.right());
-		double vertical = axis(input.jump(), input.shift()) * this.config.get(Tuning.FULLY_CONTROLLED_VERTICAL_SPEED);
+		ElytraSettings settings = this.features.settings();
+		double vertical = axis(input.jump(), input.shift()) * settings.get(Tuning.FULLY_CONTROLLED_VERTICAL_SPEED);
 
 		Vec3 horizontal = Vec3.ZERO;
 		if (forward != 0.0 || strafe != 0.0) {
@@ -117,7 +116,7 @@ public final class FlightControl {
 			double cos = Mth.cos(yaw);
 			horizontal = new Vec3(strafe * cos - forward * sin, 0.0, forward * cos + strafe * sin)
 					.normalize()
-					.scale(this.config.get(Tuning.FULLY_CONTROLLED_HORIZONTAL_SPEED));
+					.scale(settings.get(Tuning.FULLY_CONTROLLED_HORIZONTAL_SPEED));
 		}
 		return new Vec3(horizontal.x, vertical, horizontal.z);
 	}
@@ -128,7 +127,8 @@ public final class FlightControl {
 	 */
 	private Vec3 partiallyControlledMovement(final LocalPlayer player, final Vec3 movement) {
 		Input input = player.input.keyPresses;
-		double acceleration = this.config.get(Tuning.PARTIALLY_CONTROLLED_HORIZONTAL_ACCELERATION);
+		ElytraSettings settings = this.features.settings();
+		double acceleration = settings.get(Tuning.PARTIALLY_CONTROLLED_HORIZONTAL_ACCELERATION);
 		float yaw = player.getYRot() * Mth.DEG_TO_RAD;
 		Vec3 facing = new Vec3(-Mth.sin(yaw), 0.0, Mth.cos(yaw));
 
@@ -143,13 +143,13 @@ public final class FlightControl {
 			}
 		}
 		if (input.jump()) {
-			result = result.add(0.0, this.config.get(Tuning.PARTIALLY_CONTROLLED_ASCEND_ACCELERATION), 0.0);
+			result = result.add(0.0, settings.get(Tuning.PARTIALLY_CONTROLLED_ASCEND_ACCELERATION), 0.0);
 		}
 		if (input.shift()) {
-			result = result.subtract(0.0, this.config.get(Tuning.PARTIALLY_CONTROLLED_DESCEND_ACCELERATION), 0.0);
+			result = result.subtract(0.0, settings.get(Tuning.PARTIALLY_CONTROLLED_DESCEND_ACCELERATION), 0.0);
 		}
 
-		double maxSpeed = this.config.get(Tuning.PARTIALLY_CONTROLLED_MAX_SPEED);
+		double maxSpeed = settings.get(Tuning.PARTIALLY_CONTROLLED_MAX_SPEED);
 		double speed = result.length();
 		return speed > maxSpeed ? result.scale(maxSpeed / speed) : result;
 	}

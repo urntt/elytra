@@ -11,13 +11,13 @@ import static com.urntt.elytra.gametest.GameTestSupport.unbindKey;
 
 import com.urntt.elytra.ElytraClient;
 import com.urntt.elytra.Feature;
+import com.urntt.elytra.compat.OneConfigBridge;
+import com.urntt.elytra.config.ConfigMode;
+import com.urntt.elytra.config.EditableSettings;
 import com.urntt.elytra.config.ElytraConfigScreen;
-import com.urntt.elytra.config.MultiplayerMode;
-import com.urntt.elytra.config.ServerListScreen;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -32,9 +32,9 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 
 /**
- * Checks the features that start and stop glides, Keep Pose While Gliding, the toggle keys, the main switch and its
- * reset on world exit, and the settings screens in singleplayer. Each check measures the vanilla behavior with the feature off and the changed
- * behavior with it on, in the same setup.
+ * Checks the features that start and stop glides, Keep Pose While Gliding, the toggle keys in every configuration
+ * mode, the main switch and its reset on world exit, and the key that opens the settings screen in singleplayer. Each
+ * check measures the vanilla behavior with the feature off and the changed behavior with it on, in the same setup.
  */
 @SuppressWarnings("UnstableApiUsage")
 public final class ElytraGlideGameTest implements FabricClientGameTest {
@@ -43,9 +43,6 @@ public final class ElytraGlideGameTest implements FabricClientGameTest {
 	private static final float CAMERA_TOLERANCE = 0.01F;
 	/** How long the jump key is held in the repeated Instant Fly check. */
 	private static final int HOLD_JUMP_TICKS = 300;
-	/** Screenshots needed to show the whole settings list, and the mouse wheel steps between two of them. */
-	private static final int SETTINGS_PAGES = 9;
-	private static final int SCROLL_PER_PAGE = 9;
 
 	@Override
 	public void runTest(final ClientGameTestContext context) {
@@ -77,8 +74,6 @@ public final class ElytraGlideGameTest implements FabricClientGameTest {
 			check(context.computeOnClient(client -> ElytraClient.config().isEnabled()),
 					"reset on world exit should restore the main switch's singleplayer default");
 		}
-		// Outside a world: closing a singleplayer world right after a pause screen can hang the test harness.
-		checkSettingsScreens(context);
 		onlyEnable(context);
 	}
 
@@ -103,8 +98,63 @@ public final class ElytraGlideGameTest implements FabricClientGameTest {
 		context.getInput().pressKey(partialKey);
 		context.waitTick();
 		check(!isEnabled(context, Feature.PARTIALLY_CONTROLLED), "the toggle key should turn the feature off again");
+
+		checkKeysInOtherModes(context, fullKey, partialKey);
 		unbindKey(context, fullKey);
 		unbindKey(context, partialKey);
+	}
+
+	/**
+	 * In disabled mode the toggle keys change nothing and say so. In OneConfig mode, when OneConfig is installed, they
+	 * change OneConfig's settings, still turning contradicting features off, and leave the custom ones alone.
+	 */
+	private static void checkKeysInOtherModes(final ClientGameTestContext context, final KeyMapping fullKey,
+			final KeyMapping partialKey) {
+		KeyMapping mainKey = bindKey(context, ElytraClient.TOGGLE_KEY_NAME, "key.keyboard.n");
+		configure(context, config -> config.setMode(ConfigMode.DISABLED));
+		context.getInput().pressKey(mainKey);
+		context.getInput().pressKey(fullKey);
+		context.waitTick();
+		check(context.computeOnClient(client -> ElytraClient.config().isEnabled())
+						&& !isEnabled(context, Feature.FULLY_CONTROLLED),
+				"the toggle keys should change nothing in disabled mode");
+		context.takeScreenshot("elytra-toggle-unavailable");
+		configure(context, config -> config.setMode(ConfigMode.CUSTOM));
+
+		if (!OneConfigBridge.isAvailable()) {
+			LOGGER.info("OneConfig is not installed, so the toggle keys in OneConfig mode are not checked");
+			unbindKey(context, mainKey);
+			return;
+		}
+		configure(context, config -> config.setMode(ConfigMode.ONECONFIG));
+		boolean oneConfigEnabled = context.computeOnClient(client -> oneConfig().isEnabled());
+		context.getInput().pressKey(mainKey);
+		context.getInput().pressKey(fullKey);
+		context.waitTick();
+		check(context.computeOnClient(client -> oneConfig().isEnabled() == !oneConfigEnabled
+						&& oneConfig().isEnabled(Feature.FULLY_CONTROLLED)),
+				"in OneConfig mode the toggle keys should change OneConfig's settings");
+		context.getInput().pressKey(partialKey);
+		context.waitTick();
+		check(context.computeOnClient(client -> oneConfig().isEnabled(Feature.PARTIALLY_CONTROLLED)
+						&& !oneConfig().isEnabled(Feature.FULLY_CONTROLLED)),
+				"in OneConfig mode turning one flight control on should turn the other off");
+		check(context.computeOnClient(client -> ElytraClient.config().isEnabled())
+						&& !isEnabled(context, Feature.FULLY_CONTROLLED)
+						&& !isEnabled(context, Feature.PARTIALLY_CONTROLLED),
+				"in OneConfig mode the toggle keys should leave the custom settings alone");
+		context.getInput().pressKey(mainKey);
+		context.getInput().pressKey(partialKey);
+		context.waitTick();
+		check(context.computeOnClient(client -> oneConfig().isEnabled() == oneConfigEnabled
+						&& !oneConfig().isEnabled(Feature.PARTIALLY_CONTROLLED)),
+				"the toggle keys should restore OneConfig's settings");
+		configure(context, config -> config.setMode(ConfigMode.CUSTOM));
+		unbindKey(context, mainKey);
+	}
+
+	private static EditableSettings oneConfig() {
+		return OneConfigBridge.settings().orElseThrow();
 	}
 
 	/**
@@ -406,51 +456,5 @@ public final class ElytraGlideGameTest implements FabricClientGameTest {
 		// Let the game unpause before anything else happens in the world.
 		context.waitTicks(5);
 		unbindKey(context, openSettingsKey);
-	}
-
-	/**
-	 * Takes screenshots of both settings screens in English and in Simplified Chinese.
-	 */
-	private static void checkSettingsScreens(final ClientGameTestContext context) {
-		onlyEnable(context, Feature.PARTIALLY_CONTROLLED, Feature.ELYTRA_BOOST, Feature.INSTANT_STOP);
-		configure(context, config -> {
-			config.setMultiplayerMode(MultiplayerMode.WHITELIST);
-			config.setServers(List.of("mc.example.com", "192.168.1.5"));
-		});
-		takeSettingsScreenshots(context, "en_us");
-		switchLanguage(context, "zh_cn");
-		takeSettingsScreenshots(context, "zh_cn");
-		switchLanguage(context, "en_us");
-		onlyEnable(context);
-	}
-
-	private static void takeSettingsScreenshots(final ClientGameTestContext context, final String language) {
-		// Recipe toasts would cover the top right corner.
-		context.runOnClient(client -> client.gui.toastManager().clear());
-		context.setScreen(() -> new ElytraConfigScreen(null));
-		// Opening a screen centers the cursor. Move it to the left edge: still over the list, so the mouse wheel scrolls
-		// it, but beside the options, so no tooltip covers them.
-		double middle = context.computeOnClient(client -> client.getWindow().getScreenHeight() / 2.0);
-		context.getInput().setCursorPos(4, middle);
-		context.waitTick();
-		context.takeScreenshot("elytra-config-screen-1-" + language);
-		for (int page = 2; page <= SETTINGS_PAGES; page++) {
-			context.getInput().scroll(-SCROLL_PER_PAGE);
-			context.waitTick();
-			context.takeScreenshot("elytra-config-screen-" + page + "-" + language);
-		}
-
-		context.setScreen(() -> new ServerListScreen(new ElytraConfigScreen(null), ElytraClient.config()));
-		context.takeScreenshot("elytra-server-list-" + language);
-		context.setScreen(() -> null);
-	}
-
-	private static void switchLanguage(final ClientGameTestContext context, final String language) {
-		CompletableFuture<Void> reload = context.computeOnClient(client -> {
-			client.getLanguageManager().setSelected(language);
-			client.options.languageCode = language;
-			return client.reloadResourcePacks();
-		});
-		context.waitFor(client -> reload.isDone() && client.gui.overlay() == null);
 	}
 }
