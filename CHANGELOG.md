@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.0+26.3] - 2026-12-02
+
 ### Added
 
 - A configuration mode, the first button on the configuration screen: **Disabled** turns every feature off and makes the keys do nothing, **Custom** uses the mod's own settings, and **OneConfig** uses the settings in OneConfig.
