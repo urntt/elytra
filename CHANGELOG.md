@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - In OneConfig mode, OneConfig's mod card and page did not show the changes made with the toggle keys until the game restarted.
+- The description of OneConfig mode ran off the top of the screen in small windows.
 
 ## [1.3.0+26.3] - 2026-12-02
 

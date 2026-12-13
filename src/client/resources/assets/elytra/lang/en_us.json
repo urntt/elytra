@@ -37,7 +37,7 @@
 	"options.elytra.mode.custom": "Custom",
 	"options.elytra.mode.custom.description": "The settings below apply.",
 	"options.elytra.mode.oneconfig": "OneConfig",
-	"options.elytra.mode.oneconfig.description": "The settings are managed in OneConfig, and the toggle keys change them there. There, elytra is off until you turn it on with the mod's toggle, and then the features you turned on apply in singleplayer and on every server; use OneConfig profiles to change the settings for a server. The settings below show what OneConfig applies and cannot be changed here.",
+	"options.elytra.mode.oneconfig.description": "OneConfig manages the settings, and the toggle keys change them there. elytra is off until you turn on its toggle there; the features then apply in singleplayer and on every server. OneConfig profiles can vary them by server.",
 	"options.elytra.mode.oneconfig.missing": "OneConfig mode is selected, but OneConfig is not installed, so the settings below apply.",
 	"options.elytra.open_oneconfig": "Open in OneConfig",
 	"options.elytra.section.current": "Current State",

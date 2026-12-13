@@ -68,6 +68,7 @@ The mod version itself follows [Semantic Versioning](https://semver.org/); the `
 
 - All user-facing text, including key binding names, the key binding category, action bar messages, the configuration screen, and the OneConfig option titles, uses translation keys. `SettingKeys` holds the settings' keys as compile-time constants, so OneConfig's annotations can use them; OneConfig translates a title, description, or subcategory that is a translation key. Never hard-code display strings.
 - Provide translations for `en_us` and `zh_cn`, and keep both complete whenever a translation key is added or changed.
+- Keep tooltips short enough for the smallest window (854 x 480, a GUI 240 pixels high). A tooltip that does not fit below its widget is drawn above the cursor and runs off the top of the screen; the mode button, the first widget of the settings screen, has room for 15 lines. English is usually the longest, and `ElytraConfigScreenGameTest` checks every tooltip of the settings screen in English.
 
 ### Dependencies
 
