@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Update to Minecraft 26.4.
 
+### Fixed
+
+- In OneConfig mode, OneConfig's mod card and page did not show the changes made with the toggle keys until the game restarted.
+
 ## [1.3.0+26.3] - 2026-12-02
 
 ### Added

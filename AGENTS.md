@@ -84,6 +84,7 @@ The mod version itself follows [Semantic Versioning](https://semver.org/); the `
 - Source sets: `src/main` holds only `fabric.mod.json` and the icon. All code and client resources live in `src/client`, and the client game tests live in `src/gametest`.
 - The icon follows those of urntt's other mods (hiteffect, noclip): the same hair clip, with an elytra shaped like the vanilla item (two wings hanging from a strap) in place of their pictogram. Its source is `art/icon.svg`. `src/main/resources/assets/elytra/icon.png` is rendered from it at 512 x 512 pixels with a transparent background; render it again whenever the SVG changes.
 - Mixins: prefer the MixinExtras injectors bundled with Fabric Loader (for example `@ModifyExpressionValue` and `@WrapOperation`) over `@Redirect` and `@Overwrite`, to stay compatible with other mods and keep porting work small. Every handler checks for `LocalPlayer` before changing anything.
+- OneConfig settings are written through their property in the config tree (`getTree().getProp(...).setAs(...)`), never by assigning the field: OneConfig's card and menus only follow changes made through the property. A property change is not written to OneConfig's file until OneConfig saves for another reason (for example when its screen closes), so the OneConfig config calls `save()` after each change, as every setter of the mod's own configuration saves. The property ids, which are the fields' names and the keys in OneConfig's file, and the file's name are constants in `OneConfigBridge`.
 
 ### Testing
 

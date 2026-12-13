@@ -2,13 +2,13 @@ package com.urntt.elytra.compat.oneconfig;
 
 import com.urntt.elytra.ElytraClient;
 import com.urntt.elytra.Feature;
+import com.urntt.elytra.compat.OneConfigBridge;
 import com.urntt.elytra.config.EditableSettings;
 import com.urntt.elytra.config.ElytraValues;
 import com.urntt.elytra.config.SceneRules;
 import com.urntt.elytra.config.SettingKeys;
 import com.urntt.elytra.config.Tuning;
 import com.urntt.elytra.config.TuningRanges;
-import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 import org.polyfrost.oneconfig.api.config.v1.Config;
 import org.polyfrost.oneconfig.api.config.v1.Tree;
@@ -23,16 +23,14 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Switch;
  * switch is on, the features apply in singleplayer and on every server. Titles, descriptions, and subcategories are the
  * mod's translation keys, which OneConfig translates.
  *
- * <p>Each feature's field is named after the feature in lower camel case, so that turning a feature on in OneConfig's
- * screen can turn off the features it contradicts.
+ * <p>Each field is named after its property id in {@link OneConfigBridge}, so that turning a feature on in OneConfig's
+ * screen can turn off the features it contradicts, and so that the tests can read OneConfig's file.
+ *
+ * <p>The mod writes settings through their property in the config tree, never by assigning the field: OneConfig's mod
+ * card and menus only follow changes made through the property. A property change only reaches OneConfig's file when
+ * OneConfig saves, so each change is followed by {@link #save()}.
  */
 public final class ElytraOneConfig extends Config implements EditableSettings {
-	/**
-	 * OneConfig keeps its files in the same config directory as the mod's own {@code elytra.json} and watches them
-	 * for changes, so its file needs a name of its own.
-	 */
-	private static final String FILE_NAME = ElytraClient.MOD_ID + "-oneconfig.json";
-
 	/** The mod icon, as named in {@code fabric.mod.json}, as a resource path for OneConfig's mod card. */
 	private static final String ICON_PATH = "/assets/" + ElytraClient.MOD_ID + "/icon.png";
 
@@ -243,14 +241,14 @@ public final class ElytraOneConfig extends Config implements EditableSettings {
 	public boolean chestSwapBack = ElytraValues.ONECONFIG_DEFAULTS.chestSwapBack();
 
 	public ElytraOneConfig() {
-		super(FILE_NAME, ICON_PATH, ElytraClient.MOD_ID, Category.UTILITY);
+		super(OneConfigBridge.CONFIG_FILE_NAME, ICON_PATH, ElytraClient.MOD_ID, Category.UTILITY);
 		for (Feature feature : Feature.values()) {
 			// Turning a feature on in OneConfig's screen turns off the features it contradicts, as the toggle keys do.
-			this.<Boolean>addCallback(fieldName(feature), enabled -> {
+			this.<Boolean>addCallback(OneConfigBridge.featureProperty(feature), enabled -> {
 				if (Boolean.TRUE.equals(enabled)) {
 					for (Feature other : Feature.values()) {
 						if (feature.conflictsWith(other)) {
-							this.getProperty(fieldName(other)).setAs(false);
+							this.getProperty(OneConfigBridge.featureProperty(other)).setAs(false);
 						}
 					}
 				}
@@ -267,7 +265,7 @@ public final class ElytraOneConfig extends Config implements EditableSettings {
 			if (this.isEnabled(feature)) {
 				for (Feature other : Feature.values()) {
 					if (other.ordinal() > feature.ordinal() && feature.conflictsWith(other) && this.isEnabled(other)) {
-						this.setField(other, false);
+						tree.getProp(OneConfigBridge.featureProperty(other)).setAs(false);
 						changed = true;
 					}
 				}
@@ -285,7 +283,7 @@ public final class ElytraOneConfig extends Config implements EditableSettings {
 
 	@Override
 	public void setEnabled(final boolean enabled) {
-		this.enabled = enabled;
+		this.getTree().getProp(OneConfigBridge.ENABLED_PROPERTY).setAs(enabled);
 		this.save();
 	}
 
@@ -312,7 +310,7 @@ public final class ElytraOneConfig extends Config implements EditableSettings {
 
 	@Override
 	public void setEnabled(final Feature feature, final boolean enabled) {
-		this.setField(feature, enabled);
+		this.getTree().getProp(OneConfigBridge.featureProperty(feature)).setAs(enabled);
 		this.save();
 	}
 
@@ -347,35 +345,5 @@ public final class ElytraOneConfig extends Config implements EditableSettings {
 	@Override
 	public @Nullable SceneRules sceneRules() {
 		return ElytraValues.ONECONFIG_DEFAULTS.sceneRules();
-	}
-
-	private void setField(final Feature feature, final boolean enabled) {
-		switch (feature) {
-			case FAKE_ELYTRA -> this.fakeElytra = enabled;
-			case NO_GLIDING -> this.noGliding = enabled;
-			case GROUND_GLIDE -> this.groundGlide = enabled;
-			case INSTANT_LANDING -> this.instantLanding = enabled;
-			case INSTANT_FLY -> this.instantFly = enabled;
-			case STOP_IN_WATER -> this.stopInWater = enabled;
-			case KEEP_POSE -> this.keepPose = enabled;
-			case FULLY_CONTROLLED -> this.fullyControlled = enabled;
-			case PARTIALLY_CONTROLLED -> this.partiallyControlled = enabled;
-			case NO_CRASH -> this.noCrash = enabled;
-			case AUTOPILOT -> this.autopilot = enabled;
-			case ELYTRA_REPLACE -> this.elytraReplace = enabled;
-			case CHEST_SWAP -> this.chestSwap = enabled;
-			case ELYTRA_BOOST -> this.elytraBoost = enabled;
-			case INSTANT_STOP -> this.instantStop = enabled;
-		}
-	}
-
-	/** The name of {@code feature}'s field, which is also the name of its OneConfig property. */
-	private static String fieldName(final Feature feature) {
-		String[] words = feature.name().toLowerCase(Locale.ROOT).split("_");
-		StringBuilder name = new StringBuilder(words[0]);
-		for (int i = 1; i < words.length; i++) {
-			name.append(Character.toUpperCase(words[i].charAt(0))).append(words[i].substring(1));
-		}
-		return name.toString();
 	}
 }
