@@ -15,6 +15,9 @@
 			"com.urntt.elytra.gametest.ElytraLatencyGameTest"
 		]
 	},
+	"mixins": [
+		"elytra-gametest.mixins.json"
+	],
 	"depends": {
 		"elytra": "*"
 	}

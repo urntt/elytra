@@ -15,12 +15,24 @@ import com.urntt.elytra.compat.OneConfigBridge;
 import com.urntt.elytra.config.ConfigMode;
 import com.urntt.elytra.config.EditableSettings;
 import com.urntt.elytra.config.ElytraConfigScreen;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
@@ -43,6 +55,16 @@ public final class ElytraGlideGameTest implements FabricClientGameTest {
 	private static final float CAMERA_TOLERANCE = 0.01F;
 	/** How long the jump key is held in the repeated Instant Fly check. */
 	private static final int HOLD_JUMP_TICKS = 300;
+	/** Ticks to wait for OneConfig to write a changed setting to its file. */
+	private static final int ONECONFIG_FILE_TIMEOUT_TICKS = 100;
+	/** Ticks to let OneConfig's screen open and settle before a screenshot. */
+	private static final int ONECONFIG_SCREEN_TICKS = 20;
+	/**
+	 * The share of a screenshot that the card's name bar must cover. The name bar covers about 0.6%; the blinking text
+	 * cursor in OneConfig's search box can be blue in one screenshot and grey in the other, but covers only a few
+	 * pixels.
+	 */
+	private static final double MIN_CARD_SHARE = 0.003;
 
 	@Override
 	public void runTest(final ClientGameTestContext context) {
@@ -106,7 +128,8 @@ public final class ElytraGlideGameTest implements FabricClientGameTest {
 
 	/**
 	 * In disabled mode the toggle keys change nothing and say so. In OneConfig mode, when OneConfig is installed, they
-	 * change OneConfig's settings, still turning contradicting features off, and leave the custom ones alone.
+	 * change OneConfig's settings, still turning contradicting features off, and leave the custom ones alone. The
+	 * changes reach OneConfig's file and the mod's card in OneConfig's mod list.
 	 */
 	private static void checkKeysInOtherModes(final ClientGameTestContext context, final KeyMapping fullKey,
 			final KeyMapping partialKey) {
@@ -127,30 +150,132 @@ public final class ElytraGlideGameTest implements FabricClientGameTest {
 			return;
 		}
 		configure(context, config -> config.setMode(ConfigMode.ONECONFIG));
-		boolean oneConfigEnabled = context.computeOnClient(client -> oneConfig().isEnabled());
+		check(!context.computeOnClient(client -> oneConfig().isEnabled()), "OneConfig's main switch should be off");
 		context.getInput().pressKey(mainKey);
 		context.getInput().pressKey(fullKey);
 		context.waitTick();
-		check(context.computeOnClient(client -> oneConfig().isEnabled() == !oneConfigEnabled
+		check(context.computeOnClient(client -> oneConfig().isEnabled()
 						&& oneConfig().isEnabled(Feature.FULLY_CONTROLLED)),
 				"in OneConfig mode the toggle keys should change OneConfig's settings");
+		// OneConfig saves when its screen closes, which would hide a change that was never saved, so its file is read
+		// before its screen opens again.
+		checkOneConfigFile(context, Map.of(OneConfigBridge.ENABLED_PROPERTY, true,
+				OneConfigBridge.featureProperty(Feature.FULLY_CONTROLLED), true));
 		context.getInput().pressKey(partialKey);
 		context.waitTick();
 		check(context.computeOnClient(client -> oneConfig().isEnabled(Feature.PARTIALLY_CONTROLLED)
 						&& !oneConfig().isEnabled(Feature.FULLY_CONTROLLED)),
 				"in OneConfig mode turning one flight control on should turn the other off");
+		checkOneConfigFile(context, Map.of(OneConfigBridge.featureProperty(Feature.FULLY_CONTROLLED), false,
+				OneConfigBridge.featureProperty(Feature.PARTIALLY_CONTROLLED), true));
 		check(context.computeOnClient(client -> ElytraClient.config().isEnabled())
 						&& !isEnabled(context, Feature.FULLY_CONTROLLED)
 						&& !isEnabled(context, Feature.PARTIALLY_CONTROLLED),
 				"in OneConfig mode the toggle keys should leave the custom settings alone");
+		Path cardOn = screenshotOneConfigModList(context, "elytra-oneconfig-card-on");
+
 		context.getInput().pressKey(mainKey);
 		context.getInput().pressKey(partialKey);
 		context.waitTick();
-		check(context.computeOnClient(client -> oneConfig().isEnabled() == oneConfigEnabled
+		check(context.computeOnClient(client -> !oneConfig().isEnabled()
 						&& !oneConfig().isEnabled(Feature.PARTIALLY_CONTROLLED)),
 				"the toggle keys should restore OneConfig's settings");
+		checkOneConfigFile(context, Map.of(OneConfigBridge.ENABLED_PROPERTY, false,
+				OneConfigBridge.featureProperty(Feature.PARTIALLY_CONTROLLED), false));
+		Path cardOff = screenshotOneConfigModList(context, "elytra-oneconfig-card-off");
+		checkOneConfigCard(cardOn, cardOff);
 		configure(context, config -> config.setMode(ConfigMode.CUSTOM));
 		unbindKey(context, mainKey);
+	}
+
+	/** Waits until OneConfig's file for this mod holds the expected values. */
+	private static void checkOneConfigFile(final ClientGameTestContext context, final Map<String, Boolean> expected) {
+		Path file = FabricLoader.getInstance().getConfigDir().resolve(OneConfigBridge.CONFIG_FILE_NAME);
+		String contents = "";
+		for (int tick = 0; tick <= ONECONFIG_FILE_TIMEOUT_TICKS; tick++) {
+			try {
+				contents = Files.readString(file);
+				JsonObject json = JsonParser.parseString(contents).getAsJsonObject();
+				if (expected.entrySet().stream().allMatch(entry -> json.has(entry.getKey())
+						&& json.get(entry.getKey()).getAsBoolean() == entry.getValue())) {
+					LOGGER.info("OneConfig's file holds {}", expected);
+					return;
+				}
+			} catch (IOException | RuntimeException e) {
+				// Missing or being written; read it again next tick.
+				contents = e.toString();
+			}
+			context.waitTick();
+		}
+		throw new AssertionError("OneConfig's file " + file + " should hold " + expected + ", but holds " + contents);
+	}
+
+	/** Opens OneConfig's mod list, takes a screenshot of it, and closes it again. */
+	private static Path screenshotOneConfigModList(final ClientGameTestContext context, final String name) {
+		context.runOnClient(client -> OneConfigScreens.openModList());
+		context.waitFor(client -> client.gui.screen() != null);
+		// Opening a screen centres the cursor, which could hover a card.
+		context.getInput().setCursorPos(0, 0);
+		context.waitTicks(ONECONFIG_SCREEN_TICKS);
+		Path screenshot = context.takeScreenshot(name);
+		context.setScreen(() -> null);
+		return screenshot;
+	}
+
+	/**
+	 * Checks that the mod's card in OneConfig's mod list follows the main switch, which the toggle key changed between
+	 * the two screenshots. The card's name bar is OneConfig's blue while the switch is on and grey while it is off, so
+	 * the pixels that are blue in the first screenshot and grey in the second are the name bar. Elements that stay blue,
+	 * such as the selected sidebar entry and the card's dot, drop out. This depends on OneConfig's look: if it fails
+	 * after an OneConfig update, look at the two screenshots first.
+	 */
+	private static void checkOneConfigCard(final Path on, final Path off) {
+		BufferedImage onImage = readImage(on);
+		BufferedImage offImage = readImage(off);
+		int width = Math.min(onImage.getWidth(), offImage.getWidth());
+		int height = Math.min(onImage.getHeight(), offImage.getHeight());
+		int count = 0;
+		int minX = width;
+		int minY = height;
+		int maxX = -1;
+		int maxY = -1;
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				int onColor = onImage.getRGB(x, y);
+				int offColor = offImage.getRGB(x, y);
+				boolean blue = blue(onColor) > 200 && blue(onColor) - red(onColor) > 150;
+				boolean grey = Math.abs(blue(offColor) - red(offColor)) < 40 && blue(offColor) < 120;
+				if (blue && grey) {
+					count++;
+					minX = Math.min(minX, x);
+					minY = Math.min(minY, y);
+					maxX = Math.max(maxX, x);
+					maxY = Math.max(maxY, y);
+				}
+			}
+		}
+		double share = count / (double) (width * height);
+		LOGGER.info("OneConfig's card: {} pixels ({}% of the screenshot) turned from blue to grey, within ({}, {})-({}, {})",
+				count, String.format(Locale.ROOT, "%.2f", share * 100), minX, minY, maxX, maxY);
+		check(share > MIN_CARD_SHARE, "the name bar of the mod's card in OneConfig's mod list should turn from blue to grey "
+				+ "when the main switch turns off, but only " + count + " pixels did; see the screenshots " + on + " and "
+				+ off);
+	}
+
+	private static BufferedImage readImage(final Path path) {
+		try {
+			return Objects.requireNonNull(ImageIO.read(path.toFile()), "not an image: " + path);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	private static int red(final int argb) {
+		return argb >> 16 & 0xFF;
+	}
+
+	private static int blue(final int argb) {
+		return argb & 0xFF;
 	}
 
 	private static EditableSettings oneConfig() {

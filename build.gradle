@@ -75,6 +75,10 @@ dependencies {
 			transitive = false
 		}
 	}
+	// The client game tests open OneConfig's mod list, only while OneConfig is installed.
+	gametestCompileOnly("org.polyfrost.oneconfig:ui:${project.oneconfig_version}") {
+		transitive = false
+	}
 
 	// With -PoneConfigRuntime=true, the development client and the client game tests run with OneConfig installed.
 	if (providers.gradleProperty("oneConfigRuntime").map { it.toBoolean() }.getOrElse(false)) {
@@ -104,6 +108,14 @@ processResources {
 }
 
 processClientResources {
+	inputs.properties resourceProperties
+
+	filesMatching("*.mixins.json") {
+		expand resourceProperties
+	}
+}
+
+processGametestResources {
 	inputs.properties resourceProperties
 
 	filesMatching("*.mixins.json") {

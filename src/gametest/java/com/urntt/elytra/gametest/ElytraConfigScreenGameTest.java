@@ -44,7 +44,8 @@ import net.minecraft.network.chat.contents.TranslatableContents;
  * Checks the configuration modes and the settings screen. The test client runs without OneConfig by default and with
  * it when Gradle is given {@code -PoneConfigRuntime=true}; the checks follow whichever modes are offered. It runs
  * before the tests that join a world, because the run directory starts empty, so no mode has been chosen yet. It
- * leaves custom mode selected.
+ * leaves custom mode selected. In English, it checks where vanilla draws the tooltips of the settings screen in every
+ * mode ({@link TooltipChecks}); the server list screen has none.
  */
 @SuppressWarnings("UnstableApiUsage")
 public final class ElytraConfigScreenGameTest implements FabricClientGameTest {
@@ -86,6 +87,14 @@ public final class ElytraConfigScreenGameTest implements FabricClientGameTest {
 
 		checkModeCycle(context, config, oneConfigInstalled ? List.of(ConfigMode.values())
 				: List.of(ConfigMode.DISABLED, ConfigMode.CUSTOM), unchosen);
+		if (!oneConfigInstalled) {
+			// A saved OneConfig mode without OneConfig shows the custom settings and says why on the mode button.
+			context.runOnClient(client -> config.setMode(ConfigMode.ONECONFIG));
+			context.setScreen(() -> new ElytraConfigScreen(null));
+			context.waitTicks(2);
+			checkSettingWidgets(context, ConfigMode.CUSTOM);
+			TooltipChecks.checkScreen(context, "config-oneconfig-missing");
+		}
 		context.runOnClient(client -> config.setMode(ConfigMode.CUSTOM));
 
 		context.runOnClient(client -> {
@@ -134,6 +143,7 @@ public final class ElytraConfigScreenGameTest implements FabricClientGameTest {
 			checkSettingWidgets(context, expected);
 			parkCursor(context);
 			context.takeScreenshot("elytra-config-" + expected.name().toLowerCase(Locale.ROOT));
+			TooltipChecks.checkScreen(context, "config-" + expected.name().toLowerCase(Locale.ROOT));
 
 			ElytraValues applied = context.computeOnClient(client -> ElytraValues.copyOf(config.effective()));
 			switch (expected) {
