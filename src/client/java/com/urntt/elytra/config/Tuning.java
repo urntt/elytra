@@ -2,7 +2,6 @@ package com.urntt.elytra.config;
 
 import com.urntt.elytra.Feature;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 
 /**
  * The numeric settings, with their defaults and the ranges the configuration screen offers. Velocities are in blocks
@@ -111,13 +110,13 @@ public enum Tuning {
 	}
 
 	public double valueAt(final int step) {
-		double value = this.min + Mth.clamp(step, 0, this.steps()) * this.step;
+		double value = this.min + Math.clamp(step, 0, this.steps()) * this.step;
 		// Drop floating-point noise such as 1.0000000000000002, so values stay readable in the config file.
 		return Math.round(value * VALUE_PRECISION) / VALUE_PRECISION;
 	}
 
 	public int stepOf(final double value) {
-		return Mth.clamp((int) Math.round((value - this.min) / this.step), 0, this.steps());
+		return Math.clamp(Math.round((value - this.min) / this.step), 0, this.steps());
 	}
 
 	/** Rounds {@code value} to the nearest value the setting accepts. */

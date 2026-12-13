@@ -93,7 +93,7 @@ public final class FlightControl {
 			this.autopilotDiving = true;
 		}
 		float target = this.autopilotDiving ? AUTOPILOT_DIVE_PITCH : -AUTOPILOT_CLIMB_PITCH;
-		float change = Mth.clamp(target - player.getXRot(), -AUTOPILOT_MAX_PITCH_CHANGE, AUTOPILOT_MAX_PITCH_CHANGE);
+		float change = Math.clamp(target - player.getXRot(), -AUTOPILOT_MAX_PITCH_CHANGE, AUTOPILOT_MAX_PITCH_CHANGE);
 		player.setXRot(player.getXRot() + change);
 	}
 
